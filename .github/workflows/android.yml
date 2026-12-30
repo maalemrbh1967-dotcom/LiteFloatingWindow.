@@ -1,13 +1,10 @@
 
-
-
-
-name: Build Lite Floating Window APK
+name: Build Android APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,68 +14,46 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download repository
+      - name: Download project
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
+      - name: Install SDK packages
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract ZIP and find project
-        shell: bash
+      - name: Find and extract project
         run: |
-          set -e
-
           mkdir -p extracted
-
-          ZIP=$(find . -type f -iname "*.zip" \
-            -not -path "./.git/*" | head -n 1)
-
+          ZIP=$(find . -maxdepth 3 -name "*.zip" | head -n 1)
           if [ -n "$ZIP" ]; then
-            echo "Found ZIP: $ZIP"
             unzip -o "$ZIP" -d extracted
-          else
-            echo "No ZIP found. Searching existing project..."
           fi
 
-          SETTINGS=$(find . extracted -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            -not -path "*/.git/*" | head -n 1)
+          SETTINGS=$(find . -type f \( -name settings.gradle -o -name settings.gradle.kts \) -not -path "*/.git/*" | head -n 1)
 
           if [ -z "$SETTINGS" ]; then
-            echo "ERROR: No Gradle project found!"
-            echo "Upload your project ZIP to the repository root."
+            echo "Gradle project not found"
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-          echo "Project found at: $PROJECT_DIR"
-          ls -la "$PROJECT_DIR"
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - name: Build APK
-        run: |
-          gradle --no-daemon \
-            -p "$PROJECT_DIR" \
-            assembleDebug
+        run: gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: LiteFloatingWindow-APK
-          path: |
-            **/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
           if-no-files-found: error
