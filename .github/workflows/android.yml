@@ -1,87 +1,36 @@
 
-name: Build Lite Floating Window APK
+Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebug
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:checkDebugDuplicateClasses
+> Task :app:processDebugResources
+> Task :app:desugarDebugFileDependencies
+> Task :app:compileDebugKotlin FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798620715163.json
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
+20 actionable tasks: 20 executed
+FAILURE: Build failed with an exception.
 
-permissions:
-  contents: read
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> Inconsistent JVM-target compatibility detected for tasks 'compileDebugJavaWithJavac' (1.8) and 'compileDebugKotlin' (17).
+  
+  Consider using JVM Toolchain: https://kotl.in/gradle/jvm/toolchain
+  Learn more about JVM-target validation: https://kotl.in/gradle/jvm/target-validation 
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
 
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Install Android SDK packages
-        run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "SDK Manager not found"
-            exit 1
-          fi
-
-          yes | "$SDKMANAGER" --licenses || true
-
-          "$SDKMANAGER" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-      - name: Extract project ZIP
-        run: |
-          mkdir -p extracted
-
-          ZIP=$(find . -maxdepth 3 -type f -iname "*.zip" | head -n 1)
-
-          if [ -n "$ZIP" ]; then
-            unzip -o "$ZIP" -d extracted
-          fi
-
-      - name: Locate Android project
-        run: |
-          SETTINGS=$(find . -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            -not -path "*/.git/*" \
-            -not -path "*/.gradle/*" | head -n 1)
-
-          if [ -z "$SETTINGS" ]; then
-            echo "ERROR: Android Gradle project not found"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$SETTINGS")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-          echo "Found project: $PROJECT_DIR"
-
-      - name: Build APK
-        run: |
-          gradle --no-daemon \
-            -p "$PROJECT_DIR" \
-            assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: LiteFloatingWindow-APK
-          path: "**/build/outputs/apk/debug/*.apk"
-          if-no-files-found: error
+BUILD FAILED in 1m 2s
+Error: Process completed with exit code 1.
+0s
